@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Вход в систему</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 400px; margin: 0 auto; }
+        .nav { margin-bottom: 20px; }
+        .btn { padding: 10px 15px; background: #007bff; color: white; text-decoration: none; border-radius: 4px; margin-right: 10px; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input { padding: 8px; width: 100%; box-sizing: border-box; }
+        .submit-btn { padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; width: 100%; }
+        .error { color: red; margin-top: 10px; }
+        .success { color: green; margin-top: 10px; }
+        .loading { color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="/users/me" class="btn">Мой профиль</a>
+            <a href="/users/register" class="btn">Регистрация</a>
+            <a href="/users/login" class="btn">Вход</a>
+        </div>
+        
+        <h1>Вход в систему</h1>
+        
+        <form id="login-form">
+            <div class="form-group">
+                <label for="username">Имя пользователя:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Пароль:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <button type="submit" class="submit-btn">Войти</button>
+        </form>
+        
+        <div id="message"></div>
+        
+        <p style="margin-top: 20px; text-align: center;">
+            Нет аккаунта? <a href="/users/register">Зарегистрируйтесь</a>
+        </p>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = {
+                username: formData.get('username'),
+                password: formData.get('password')
+            };
+            
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = '<p class="loading">Вход в систему...</p>';
+            
+            try {
+                const response = await fetch('/api/JWT/token', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    credentials: 'include',  // важно для получения cookies
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    messageDiv.innerHTML = '<p class="success">Успешный вход! Перенаправление...</p>';
+                    
+                    // Перенаправляем на страницу профиля через 1 секунду
+                    setTimeout(() => {
+                        window.location.href = '/users/me';
+                    }, 1000);
+                    
+                } else {
+                    const error = await response.json();
+                    messageDiv.innerHTML = `<p class="error">Ошибка: ${error.detail}</p>`;
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `<p class="error">Ошибка сети: ${error.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>

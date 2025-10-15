@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Регистрация</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 500px; margin: 0 auto; }
+        .nav { margin-bottom: 20px; }
+        .btn { padding: 10px 15px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; margin-bottom: 5px; }
+        input { padding: 8px; width: 100%; box-sizing: border-box; }
+        .error { color: red; margin-top: 10px; }
+        .success { color: green; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="/users/me" class="btn">Мой профиль</a>
+            <a href="/users/register" class="btn">Регистрация</a>
+            <a href="/users/login" class="btn">Вход</a>
+        </div>
+        
+        <h1>Регистрация</h1>
+        
+        <form id="register-form">
+            <div class="form-group">
+                <label for="username">Имя пользователя:</label>
+                <input type="text" id="username" name="username" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="password">Пароль:</label>
+                <input type="password" id="password" name="password" required>
+            </div>
+            
+            <button type="submit" class="btn">Зарегистрироваться</button>
+        </form>
+        
+        <div id="message"></div>
+    </div>
+
+    <script>
+        document.getElementById('register-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const formData = new FormData(this);
+            const data = {
+                username: formData.get('username'),
+                password: formData.get('password')
+            };
+            
+            const messageDiv = document.getElementById('message');
+            messageDiv.innerHTML = '<p class="loading">Регистрация...</p>';
+            
+            try {
+                const response = await fetch('/api/users/register', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (response.ok) {
+                    const result = await response.json();
+                    messageDiv.innerHTML = `<p class="success">Пользователь ${result.username} успешно зарегистрирован!</p>`;
+                    document.getElementById('register-form').reset();
+                
+                    setTimeout(() => {
+                        window.location.href = '/users/me';
+                    }, 2000);
+                    
+                } else {
+                    const error = await response.json();
+                    messageDiv.innerHTML = `<p class="error">Ошибка: ${error.detail}</p>`;
+                }
+            } catch (error) {
+                messageDiv.innerHTML = `<p class="error">Ошибка сети: ${error.message}</p>`;
+            }
+        });
+    </script>
+</body>
+</html>

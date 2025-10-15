@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой профиль</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 40px; }
+        .container { max-width: 600px; margin: 0 auto; }
+        .nav { margin-bottom: 20px; }
+        .btn { padding: 10px 15px; background: #007bff; color: white; text-decoration: none; border-radius: 4px; margin-right: 10px; }
+        .user-info { background: #f8f9fa; padding: 20px; border-radius: 8px; margin: 20px 0; }
+        .error { color: red; margin: 20px 0; }
+        .loading { color: #666; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="nav">
+            <a href="/users/me" class="btn">Мой профиль</a>
+            <a href="/users/register" class="btn">Регистрация</a>
+            <a href="/users/login" class="btn">Вход</a>
+        </div>      
+        
+        <h1>Мой профиль</h1>
+        
+        <div id="user-data">
+            <p class="loading">Загрузка данных...</p>
+        </div>
+    </div>
+
+    <script>
+        async function loadUserData() {
+            try {
+                const response = await fetch('/api/users/me/', {
+                    credentials: 'include'
+                });
+                
+                if (response.ok) {
+                    const userData = await response.json();
+                    displayUserData(userData[0]);
+                } else {
+                    showError('Не удалось загрузить данные. Возможно, вы не авторизованы.');
+                }
+            } catch (error) {
+                showError('Ошибка при загрузке данных: ' + error.message);
+            }
+        }
+
+        function displayUserData(user) {
+            const container = document.getElementById('user-data');
+            container.innerHTML = `
+                <div class="user-info">
+                    <p><strong>ID:</strong> ${user.id}</p>
+                    <p><strong>Имя пользователя:</strong> ${user.username}</p>
+                </div>
+            `;
+        }
+
+        function showError(message) {
+            const container = document.getElementById('user-data');
+            container.innerHTML = `<p class="error">${message}</p>
+                                  <p><a href="/login" class="btn">Войти</a></p>`;
+        }
+
+        //
+        loadUserData();
+    </script>
+</body>
+</html>

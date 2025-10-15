@@ -1,0 +1,46 @@
+version: '3'
+
+networks:
+  Fastapi-net:
+    driver: bridge
+
+services:
+  web:
+    build: ./project
+    command: >
+      bash -c "alembic revision --autogenerate && alembic upgrade head && uvicorn main:app --host 0.0.0.0 --port 8000 --reload"
+
+    volumes:
+      - ./project/:/usr/src/app/
+      - /etc/timezone:/etc/timezone:ro
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - 8000:8000
+    tty: true
+    env_file:
+      - ./project/.env.dev
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:15.3
+    volumes:
+      - ./postgres_data:/var/lib/postgresql/data/
+      - /etc/localtime:/etc/localtime:ro
+    ports:
+      - 5432:5432
+    environment: 
+      - POSTGRES_DB=fastapi_base
+      - POSTGRES_USER=fastapi_user
+      - POSTGRES_PASSWORD=Testik!
+    healthcheck:
+      test: ["CMD", "pg_isready", "-q", "-d", "fastapi_base", "-U", "fastapi_user"]
+      interval: 5s
+      retries: 15
+      start_period: 15s
+
+  redis:
+    image: redis:6.2

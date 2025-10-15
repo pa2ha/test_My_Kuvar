@@ -1,0 +1,146 @@
+Модель задач
+
+class Task(Base):
+    __tablename__ = "tasks"
+
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String, index=True, nullable=False)
+    description = Column(String, nullable=True)
+    date = Column(Date, nullable=False)  # Дата задачи
+    start_time = Column(Time, nullable=True)  # Время начала (опционально)
+    end_time = Column(Time, nullable=True)   # Время окончания (опционально)
+    is_completed = Column(Boolean, default=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    updated_at = Column(DateTime(timezone=True), onupdate=func.now())
+    
+    # Связь с пользователем
+    owner_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    owner = relationship("User", back_populates="tasks")
+
+
+
+Модель юзера
+
+class User(Base):
+    __tablename__ = "users"
+
+    id = Column(Integer, primary_key=True, index=True)
+    email = Column(String, unique=True, index=True, nullable=False)
+    username = Column(String, unique=True, index=True, nullable=False)
+    hashed_password = Column(String, nullable=False)
+    created_at = Column(DateTime(timezone=True), server_default=func.now())
+    is_active = Column(Boolean, default=True)
+
+
+
+Общая схема
+
+┌─────────────────┐          HTTP/REST API          ┌──────────────────┐
+│   Фронтенд      │ ◄─────────────────────────────► │    Бэкенд        │
+│   (клиент)      │          JSON данные            │   (сервер)       │
+└─────────────────┘                                 └──────────────────┘
+         │                                                  │
+         │                                          ┌───────┴───────┐
+         │                                          │   База данных │
+         │                                          │   (PostgreSQL)│
+         │                                          └───────────────┘
+         │
+┌────────┴────────┐
+│ Браузер         │
+│ пользователя    │
+└─────────────────┘
+
+
+Бэкенд: FastAPI (основной фреймворк)
+
+База данных: PostgreSQL (продакшен) / SQLite (разработка)
+
+ORM: SQLAlchemy (асинхронный или синхронный)
+
+Аутентификация: JWT-токены
+
+Хеширование паролей: PassLib (с алгоритмом bcrypt)
+
+Фронтенд: React (можно использовать любой фреймворк, т.к. API RESTful)
+
+Документация API: Автоматически генерируется FastAPI (Swagger UI и ReDoc)
+
+
+
+Короткое описание логики авторизации и работы с задачами
+Логика авторизации (JWT):
+
+
+
+Регистрация:
+
+1. Пользователь отправляет POST /api/register с username, email и password.
+
+2. Сервер хеширует пароль с помощью bcrypt и сохраняет нового пользователя в БД.
+
+3. Возвращается сообщение об успехе или ошибка (если email/username уже занят).
+
+
+
+Логин:
+
+1. Пользователь отправляет POST /api/login с username/email и password.
+
+2. Сервер находит пользователя по username/email, проверяет хеш пароля.
+
+3. Если всё верно, генерируется JWT-токен, содержащим username или id пользователя.
+
+4. Токен возвращается клиенту.
+
+
+
+Доступ к защищенным эндпоинтам:
+
+1.Клиент включает токен в заголовок Authorization: Bearer <token>.
+
+2. Для каждого защищенного запроса (например, к /api/tasks) срабатывает зависимость get_current_user.
+
+3. Эта зависимость проверяет JWT-токен, извлекает идентификатор пользователя и возвращает объект пользователя из БД.
+
+4. Если токен невалиден или пользователь не найден, возвращается ошибка 401 Unauthorized.
+
+
+
+Логика работы с задачами:
+Создание задачи:
+
+1. POST /api/tasks/
+
+2. В теле запроса передаются данные задачи (title, date, description и т.д.).
+
+3. Зависимость get_current_user предоставляет текущего пользователя.
+
+4. Сервер создает новую задачу в БД, автоматически привязывая owner_id к id текущего пользователя.
+
+
+
+Получение списка задач:
+
+1.GET /api/tasks/
+
+2. Сервер возвращает все задачи, где owner_id соответствует id текущего пользователя.
+
+3. Можно добавить фильтрацию по date (например, ?date=2023-10-25) для отображения в календаре на конкретный день.
+
+
+
+Получение задач для календаря:
+
+1.GET /api/tasks/calendar/?start_date=2023-10-01&end_date=2023-10-31
+
+2. Сервер возвращает задачи текущего пользователя за указанный период (например, на месяц). Это позволяет фронтенду отрисовать все задачи в виде календаря.
+
+
+
+Обновление и удаление задачи:
+
+1. PUT /api/tasks/{task_id} и DELETE /api/tasks/{task_id}
+
+2. Перед выполнением операции сервер проверяет, принадлежит ли задача с task_id текущему пользователю.
+
+3. Если нет — возвращается ошибка 404 Not Found (чтобы не раскрывать существование чужих задач).
